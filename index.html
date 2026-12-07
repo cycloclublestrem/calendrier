@@ -8,6 +8,7 @@
     :root {
       --bg: #f4f6f9;
       --card: #ffffff;
+      --alt-row: #eef3fa;
       --text: #1e293b;
       --muted: #64748b;
       --border: #e2e8f0;
@@ -146,9 +147,8 @@
       font-size: 0.92rem;
     }
 
-    /* Zone scrollable verticalement + horizontale sur petits écrans */
     .scroll-container {
-      max-height: 520px;
+      max-height: 540px;
       overflow-y: auto;
       overflow-x: auto;
       background: var(--card);
@@ -180,6 +180,14 @@
       box-shadow: inset 0 -1px 0 var(--border);
     }
 
+    /* Alternance de couleur de fond par événement */
+    tbody tr.row-even {
+      background-color: var(--card);
+    }
+    tbody tr.row-odd {
+      background-color: var(--alt-row);
+    }
+
     a.map-link {
       color: #1d4ed8;
       text-decoration: none;
@@ -196,11 +204,11 @@
       box-shadow: 0 16px 40px rgba(15, 23, 42, 0.25);
     }
 
-    /* Mode cartes responsive sur mobile */
     @media (max-width: 720px) {
       .scroll-container {
-        max-height: 65vh;
+        max-height: 68vh;
         padding: 10px;
+        background: var(--bg);
       }
 
       table, thead, tbody, th, td, tr {
@@ -213,21 +221,27 @@
       }
 
       tr {
-        background: #fff;
         border: 1px solid var(--border);
         border-radius: 10px;
         padding: 10px 12px;
         margin-bottom: 12px;
-        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
       }
+
+      tr.row-even { background-color: var(--card); }
+      tr.row-odd { background-color: var(--alt-row); }
 
       td {
         display: flex;
         justify-content: space-between;
         gap: 12px;
         padding: 6px 0;
-        border-bottom: 1px dashed #e2e8f0;
+        border-bottom: 1px dashed rgba(100, 116, 139, 0.25);
         text-align: right;
+      }
+
+      td.empty-field {
+        display: none;
       }
 
       td:last-child {
@@ -252,14 +266,13 @@
     <button type="button" id="toggle-create-btn" class="btn-toggle">➕ Ajouter un événement</button>
   </header>
 
-  <!-- Masqué au départ, démasquable au clic -->
   <section id="create-section" class="card hidden">
     <h2>➕ Nouvel événement</h2>
     <form id="create-form">
       <div class="grid-form">
         <div>
-          <label>📅 Date (JJ/MM/AAAA)</label>
-          <input type="text" name="date" placeholder="20/12/2026" required />
+          <label>📅 Date de l'événement</label>
+          <input type="date" name="date" required />
         </div>
         <div>
           <label>🏁 Nom du brevet</label>
@@ -311,7 +324,6 @@ Stéphane Dupont, année de naissance : 1966, n° de portable : 0601020304
     </form>
   </section>
 
-  <!-- Liste des événements à venir (scrollable verticalement) -->
   <section>
     <div class="status-bar">
       <span id="status-msg">⏳ Chargement des événements...</span>
@@ -340,7 +352,6 @@ Stéphane Dupont, année de naissance : 1966, n° de portable : 0601020304
     </div>
   </section>
 
-  <!-- Modale Modifier / Supprimer -->
   <dialog id="action-dialog">
     <h3 id="dialog-title">Action</h3>
     <div id="dialog-fields"></div>
@@ -358,7 +369,7 @@ Stéphane Dupont, année de naissance : 1966, n° de portable : 0601020304
   </dialog>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbxm9aukhzyMEFPxNL-mYUlrM-b7Odot4njwisYkTHPrVb6MlGXemFrwV3E_LKU9opcSPA/exec';
+    const API_URL = 'VOTRE_URL_APPS_SCRIPT';
     const ORIGIN_ADDRESS = 'Centre sportif, 62136 LESTREM';
 
     let currentEvents = [];
@@ -404,6 +415,22 @@ Stéphane Dupont, année de naissance : 1966, n° de portable : 0601020304
       return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}&travelmode=bicycling`;
     }
 
+    // "AAAA-MM-JJ" -> "JJ/MM/AAAA"
+    function isoToFrDate(isoStr) {
+      const clean = String(isoStr || '').trim();
+      const parts = clean.split('-');
+      if (parts.length !== 3) return clean;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    // "JJ/MM/AAAA" -> "AAAA-MM-JJ"
+    function frToIsoDate(frStr) {
+      const clean = String(frStr || '').trim();
+      const parts = clean.split('/');
+      if (parts.length !== 3) return '';
+      return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+    }
+
     function parseFrDateToStartOfDay(dateStr) {
       const parts = (dateStr || '').split('/');
       if (parts.length !== 3) return null;
@@ -411,6 +438,12 @@ Stéphane Dupont, année de naissance : 1966, n° de portable : 0601020304
       const m = parseInt(parts[1], 10) - 1;
       const y = parseInt(parts[2], 10);
       return new Date(y, m, d, 0, 0, 0, 0);
+    }
+
+    function renderCell(label, rawValue, contentHtml, extraClass = '') {
+      const hasValue = String(rawValue || '').trim() !== '';
+      const cls = [hasValue ? '' : 'empty-field', extraClass].filter(Boolean).join(' ');
+      return `<td data-label="${escapeAttr(label)}" class="${cls}">${hasValue ? contentHtml : ''}</td>`;
     }
 
     async function loadEvents() {
@@ -449,28 +482,32 @@ Stéphane Dupont, année de naissance : 1966, n° de portable : 0601020304
       const tbody = document.getElementById('events-body');
       tbody.innerHTML = '';
 
-      currentEvents.forEach(ev => {
+      currentEvents.forEach((ev, index) => {
         const tr = document.createElement('tr');
+        tr.className = index % 2 === 0 ? 'row-even' : 'row-odd';
         const commClass = getCommentClass(ev.typeEvenement);
 
-        tr.innerHTML = `
-          <td data-label="📅 Date">${escapeHtml(ev.date)}</td>
-          <td data-label="🏁 Nom">${escapeHtml(ev.nom)}</td>
-          <td data-label="🚴 Cyclos">${escapeHtml(ev.distanceCyclo)}</td>
-          <td data-label="🌲 VTT/Gravel">${escapeHtml(ev.distanceVttGravel)}</td>
-          <td data-label="💶 Tarifs">${escapeHtml(ev.tarifs)}</td>
-          <td data-label="📍 Lieu"><a class="map-link" href="${buildBikeMapsUrl(ev.lieu)}" target="_blank" rel="noopener noreferrer">🗺️ ${escapeHtml(ev.lieu)}</a></td>
-          <td data-label="⏰ Heure">${escapeHtml(ev.heureDepart)}</td>
-          <td data-label="🏷️ Type">${escapeHtml(ev.typeEvenement)}</td>
-          <td data-label="💬 Commentaires" class="${commClass}">${escapeHtml(ev.commentaires)}</td>
-          <td data-label="👤 Ajouté par">${escapeHtml(ev.ajoutePar)}</td>
-          <td data-label="⚙️ Actions">
+        const lieuHtml = `<a class="map-link" href="${buildBikeMapsUrl(ev.lieu)}" target="_blank" rel="noopener noreferrer">🗺️ ${escapeHtml(ev.lieu)}</a>`;
+
+        tr.innerHTML = [
+          renderCell('📅 Date', ev.date, escapeHtml(ev.date)),
+          renderCell('🏁 Nom', ev.nom, escapeHtml(ev.nom)),
+          renderCell('🚴 Cyclos', ev.distanceCyclo, escapeHtml(ev.distanceCyclo)),
+          renderCell('🌲 VTT/Gravel', ev.distanceVttGravel, escapeHtml(ev.distanceVttGravel)),
+          renderCell('💶 Tarifs', ev.tarifs, escapeHtml(ev.tarifs)),
+          renderCell('📍 Lieu', ev.lieu, lieuHtml),
+          renderCell('⏰ Heure', ev.heureDepart, escapeHtml(ev.heureDepart)),
+          renderCell('🏷️ Type', ev.typeEvenement, escapeHtml(ev.typeEvenement)),
+          renderCell('💬 Commentaires', ev.commentaires, escapeHtml(ev.commentaires), commClass),
+          renderCell('👤 Ajouté par', ev.ajoutePar, escapeHtml(ev.ajoutePar)),
+          `<td data-label="⚙️ Actions">
             <div class="actions">
               <button class="btn-secondary" onclick="openEditModal('${escapeAttr(ev.id)}')">✏️ Modifier</button>
               <button class="btn-danger" onclick="openDeleteModal('${escapeAttr(ev.id)}')">🗑️ Supprimer</button>
             </div>
-          </td>
-        `;
+          </td>`
+        ].join('');
+
         tbody.appendChild(tr);
       });
     }
@@ -481,7 +518,7 @@ Stéphane Dupont, année de naissance : 1966, n° de portable : 0601020304
       const password = document.getElementById('create-password').value;
 
       const eventData = {
-        date: fd.get('date').trim(),
+        date: isoToFrDate(fd.get('date')),
         nom: fd.get('nom').trim(),
         distanceCyclo: fd.get('distanceCyclo').trim(),
         distanceVttGravel: fd.get('distanceVttGravel').trim(),
@@ -512,7 +549,7 @@ Stéphane Dupont, année de naissance : 1966, n° de portable : 0601020304
       document.getElementById('dialog-password').value = '';
       document.getElementById('dialog-fields').innerHTML = `
         <div class="grid-form">
-          <div><label>📅 Date</label><input id="edit-date" value="${escapeAttr(ev.date)}" /></div>
+          <div><label>📅 Date</label><input type="date" id="edit-date" value="${escapeAttr(frToIsoDate(ev.date))}" /></div>
           <div><label>🏁 Nom</label><input id="edit-nom" value="${escapeAttr(ev.nom)}" /></div>
           <div><label>🚴 Cyclos</label><input id="edit-cyclo" value="${escapeAttr(ev.distanceCyclo)}" /></div>
           <div><label>🌲 VTT/Gravel</label><input id="edit-vtt" value="${escapeAttr(ev.distanceVttGravel)}" /></div>
@@ -560,7 +597,7 @@ Stéphane Dupont, année de naissance : 1966, n° de portable : 0601020304
       if (pendingAction.type === 'update') {
         body.event = {
           id: pendingAction.id,
-          date: document.getElementById('edit-date').value.trim(),
+          date: isoToFrDate(document.getElementById('edit-date').value),
           nom: document.getElementById('edit-nom').value.trim(),
           distanceCyclo: document.getElementById('edit-cyclo').value.trim(),
           distanceVttGravel: document.getElementById('edit-vtt').value.trim(),
