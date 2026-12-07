@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🚴 Agenda Vélo - Événements à venir</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --secondary: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      max-width: 1220px;
+      margin: 20px auto;
+      padding: 0 14px;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 2.5vw, 1.9rem);
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 1.15rem;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .grid-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-toggle {
+      background: #0f172a;
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: var(--secondary);
+      color: #1e293b;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .comm-noir { color: #111827; font-weight: 400; }
+    .comm-vert { color: #15803d; font-weight: 600; }
+    .comm-orange-gras { color: #ea580c; font-weight: 700; }
+
+    .actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pwd-hint {
+      background: #fffbeb;
+      border-left: 4px solid #f59e0b;
+      padding: 10px 12px;
+      margin: 14px 0;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      white-space: pre-line;
+      line-height: 1.45;
+    }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    /* Zone scrollable verticalement + horizontale sur petits écrans */
+    .scroll-container {
+      max-height: 520px;
+      overflow-y: auto;
+      overflow-x: auto;
+      background: var(--card);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 920px;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      font-size: 0.9rem;
+      vertical-align: top;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #f8fafc;
+      font-weight: 700;
+      box-shadow: inset 0 -1px 0 var(--border);
+    }
+
+    a.map-link {
+      color: #1d4ed8;
+      text-decoration: none;
+      font-weight: 500;
+    }
+    a.map-link:hover { text-decoration: underline; }
+
+    dialog {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      max-width: 540px;
+      width: 94%;
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.25);
+    }
+
+    /* Mode cartes responsive sur mobile */
+    @media (max-width: 720px) {
+      .scroll-container {
+        max-height: 65vh;
+        padding: 10px;
+      }
+
+      table, thead, tbody, th, td, tr {
+        display: block;
+        min-width: 0;
+      }
+
+      thead {
+        display: none;
+      }
+
+      tr {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin-bottom: 12px;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+      }
+
+      td {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 6px 0;
+        border-bottom: 1px dashed #e2e8f0;
+        text-align: right;
+      }
+
+      td:last-child {
+        border-bottom: none;
+        padding-top: 10px;
+        justify-content: flex-end;
+      }
+
+      td::before {
+        content: attr(data-label);
+        font-weight: 700;
+        color: var(--muted);
+        text-align: left;
+        flex-shrink: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🚴 Événements à venir</h1>
+    <button type="button" id="toggle-create-btn" class="btn-toggle">➕ Ajouter un événement</button>
+  </header>
+
+  <!-- Masqué au départ, démasquable au clic -->
+  <section id="create-section" class="card hidden">
+    <h2>➕ Nouvel événement</h2>
+    <form id="create-form">
+      <div class="grid-form">
+        <div>
+          <label>📅 Date (JJ/MM/AAAA)</label>
+          <input type="text" name="date" placeholder="20/12/2026" required />
+        </div>
+        <div>
+          <label>🏁 Nom du brevet</label>
+          <input type="text" name="nom" required />
+        </div>
+        <div>
+          <label>🚴 Distances Cyclos</label>
+          <input type="text" name="distanceCyclo" placeholder="30 et 60 km" />
+        </div>
+        <div>
+          <label>🌲 Distance VTT/Gravel</label>
+          <input type="text" name="distanceVttGravel" placeholder="25 et 45 km" />
+        </div>
+        <div>
+          <label>💶 Tarifs</label>
+          <input type="text" name="tarifs" placeholder="3,00 €" />
+        </div>
+        <div>
+          <label>📍 Lieu</label>
+          <input type="text" name="lieu" required />
+        </div>
+        <div>
+          <label>⏰ Heure de départ</label>
+          <select id="create-heure" name="heureDepart"></select>
+        </div>
+        <div>
+          <label>🏷️ Type d'événement</label>
+          <select name="typeEvenement" required>
+            <option value="Brevet au programme">Brevet au programme</option>
+            <option value="Brevet hors programme">Brevet hors programme</option>
+            <option value="Sortie Club">Sortie Club</option>
+            <option value="Autre">Autre</option>
+          </select>
+        </div>
+        <div style="grid-column: 1 / -1;">
+          <label>💬 Commentaires</label>
+          <input type="text" name="commentaires" />
+        </div>
+      </div>
+
+      <div class="pwd-hint">Si vos coordonnées sont enregistrées, votre mot de passe est calé sur cet exemple :
+Stéphane Dupont, année de naissance : 1966, n° de portable : 0601020304
+→ MdP = SD19660304</div>
+
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <input type="password" id="create-password" placeholder="🔑 Votre mot de passe" style="max-width:260px;" required />
+        <button type="submit" class="btn-primary">✅ Publier l'événement</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Liste des événements à venir (scrollable verticalement) -->
+  <section>
+    <div class="status-bar">
+      <span id="status-msg">⏳ Chargement des événements...</span>
+      <button type="button" class="btn-secondary" onclick="loadEvents()">🔄 Actualiser</button>
+    </div>
+
+    <div class="scroll-container">
+      <table>
+        <thead>
+          <tr>
+            <th>📅 Date</th>
+            <th>🏁 Nom du brevet</th>
+            <th>🚴 Distances Cyclos</th>
+            <th>🌲 Distance VTT/Gravel</th>
+            <th>💶 Tarifs</th>
+            <th>📍 Lieu</th>
+            <th>⏰ Heure</th>
+            <th>🏷️ Type d'événement</th>
+            <th>💬 Commentaires</th>
+            <th>👤 Ajouté par</th>
+            <th>⚙️ Actions</th>
+          </tr>
+        </thead>
+        <tbody id="events-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Modale Modifier / Supprimer -->
+  <dialog id="action-dialog">
+    <h3 id="dialog-title">Action</h3>
+    <div id="dialog-fields"></div>
+    <div class="pwd-hint">Si vos coordonnées sont enregistrées, votre mot de passe est calé sur cet exemple :
+Stéphane Dupont, année de naissance : 1966, n° de portable : 0601020304
+→ MdP = SD19660304</div>
+    <div style="margin-bottom:12px;">
+      <label>🔑 Mot de passe</label>
+      <input type="password" id="dialog-password" required />
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button type="button" class="btn-secondary" id="dialog-cancel">Annuler</button>
+      <button type="button" class="btn-primary" id="dialog-confirm">Valider</button>
+    </div>
+  </dialog>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxm9aukhzyMEFPxNL-mYUlrM-b7Odot4njwisYkTHPrVb6MlGXemFrwV3E_LKU9opcSPA/exec';
+    const ORIGIN_ADDRESS = 'Centre sportif, 62136 LESTREM';
+
+    let currentEvents = [];
+    let pendingAction = null;
+
+    function buildTimeOptions(selectedValue = '09:00') {
+      const options = ['<option value="">-- Choisir --</option>'];
+      for (let totalMin = 4 * 60; totalMin <= 19 * 60; totalMin += 30) {
+        const h = String(Math.floor(totalMin / 60)).padStart(2, '0');
+        const m = String(totalMin % 60).padStart(2, '0');
+        const label = `${h}:${m}`;
+        const selected = label === selectedValue ? 'selected' : '';
+        options.push(`<option value="${label}" ${selected}>${label}</option>`);
+      }
+      return options.join('');
+    }
+
+    document.getElementById('create-heure').innerHTML = buildTimeOptions('09:00');
+
+    const toggleBtn = document.getElementById('toggle-create-btn');
+    const createSection = document.getElementById('create-section');
+    toggleBtn.addEventListener('click', () => {
+      const isHidden = createSection.classList.toggle('hidden');
+      toggleBtn.textContent = isHidden ? '➕ Ajouter un événement' : '➖ Masquer le formulaire';
+    });
+
+    function getCommentClass(typeEvt) {
+      switch ((typeEvt || '').trim()) {
+        case 'Brevet hors programme':
+          return 'comm-vert';
+        case 'Autre':
+          return 'comm-orange-gras';
+        case 'Brevet au programme':
+        case 'Sortie Club':
+        default:
+          return 'comm-noir';
+      }
+    }
+
+    function buildBikeMapsUrl(destination) {
+      const origin = encodeURIComponent(ORIGIN_ADDRESS);
+      const dest = encodeURIComponent(destination || '');
+      return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}&travelmode=bicycling`;
+    }
+
+    function parseFrDateToStartOfDay(dateStr) {
+      const parts = (dateStr || '').split('/');
+      if (parts.length !== 3) return null;
+      const d = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10) - 1;
+      const y = parseInt(parts[2], 10);
+      return new Date(y, m, d, 0, 0, 0, 0);
+    }
+
+    async function loadEvents() {
+      const statusEl = document.getElementById('status-msg');
+      statusEl.textContent = '⏳ Chargement des événements...';
+
+      if (!API_URL || API_URL === 'VOTRE_URL_APPS_SCRIPT') {
+        statusEl.textContent = '⚠️ Remplacez VOTRE_URL_APPS_SCRIPT dans index.html par l\'URL de votre Web App Apps Script.';
+        return;
+      }
+
+      try {
+        const res = await fetch(API_URL, { method: 'GET' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Erreur de lecture');
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        currentEvents = (data.events || [])
+          .filter(ev => {
+            const dt = parseFrDateToStartOfDay(ev.date);
+            return dt && dt >= today;
+          })
+          .sort((a, b) => parseFrDateToStartOfDay(a.date) - parseFrDateToStartOfDay(b.date));
+
+        renderTable();
+        statusEl.textContent = `📌 ${currentEvents.length} événement(s) à venir.`;
+      } catch (err) {
+        statusEl.textContent = `❌ Impossible de charger les événements : ${err.message} (Vérifiez le déploiement Apps Script en "Tout le monde").`;
+      }
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('events-body');
+      tbody.innerHTML = '';
+
+      currentEvents.forEach(ev => {
+        const tr = document.createElement('tr');
+        const commClass = getCommentClass(ev.typeEvenement);
+
+        tr.innerHTML = `
+          <td data-label="📅 Date">${escapeHtml(ev.date)}</td>
+          <td data-label="🏁 Nom">${escapeHtml(ev.nom)}</td>
+          <td data-label="🚴 Cyclos">${escapeHtml(ev.distanceCyclo)}</td>
+          <td data-label="🌲 VTT/Gravel">${escapeHtml(ev.distanceVttGravel)}</td>
+          <td data-label="💶 Tarifs">${escapeHtml(ev.tarifs)}</td>
+          <td data-label="📍 Lieu"><a class="map-link" href="${buildBikeMapsUrl(ev.lieu)}" target="_blank" rel="noopener noreferrer">🗺️ ${escapeHtml(ev.lieu)}</a></td>
+          <td data-label="⏰ Heure">${escapeHtml(ev.heureDepart)}</td>
+          <td data-label="🏷️ Type">${escapeHtml(ev.typeEvenement)}</td>
+          <td data-label="💬 Commentaires" class="${commClass}">${escapeHtml(ev.commentaires)}</td>
+          <td data-label="👤 Ajouté par">${escapeHtml(ev.ajoutePar)}</td>
+          <td data-label="⚙️ Actions">
+            <div class="actions">
+              <button class="btn-secondary" onclick="openEditModal('${escapeAttr(ev.id)}')">✏️ Modifier</button>
+              <button class="btn-danger" onclick="openDeleteModal('${escapeAttr(ev.id)}')">🗑️ Supprimer</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById('create-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const password = document.getElementById('create-password').value;
+
+      const eventData = {
+        date: fd.get('date').trim(),
+        nom: fd.get('nom').trim(),
+        distanceCyclo: fd.get('distanceCyclo').trim(),
+        distanceVttGravel: fd.get('distanceVttGravel').trim(),
+        tarifs: fd.get('tarifs').trim(),
+        lieu: fd.get('lieu').trim(),
+        heureDepart: fd.get('heureDepart') || '',
+        typeEvenement: fd.get('typeEvenement'),
+        commentaires: fd.get('commentaires').trim()
+      };
+
+      const res = await postAction({ action: 'create', event: eventData, password });
+      if (res.ok) {
+        e.target.reset();
+        document.getElementById('create-heure').innerHTML = buildTimeOptions('09:00');
+        document.getElementById('create-password').value = '';
+        await loadEvents();
+      } else {
+        alert(res.error || 'Erreur lors de la création');
+      }
+    });
+
+    function openEditModal(id) {
+      const ev = currentEvents.find(item => String(item.id) === String(id));
+      if (!ev) return;
+
+      pendingAction = { type: 'update', id: ev.id };
+      document.getElementById('dialog-title').textContent = `✏️ Modifier : ${ev.nom}`;
+      document.getElementById('dialog-password').value = '';
+      document.getElementById('dialog-fields').innerHTML = `
+        <div class="grid-form">
+          <div><label>📅 Date</label><input id="edit-date" value="${escapeAttr(ev.date)}" /></div>
+          <div><label>🏁 Nom</label><input id="edit-nom" value="${escapeAttr(ev.nom)}" /></div>
+          <div><label>🚴 Cyclos</label><input id="edit-cyclo" value="${escapeAttr(ev.distanceCyclo)}" /></div>
+          <div><label>🌲 VTT/Gravel</label><input id="edit-vtt" value="${escapeAttr(ev.distanceVttGravel)}" /></div>
+          <div><label>💶 Tarifs</label><input id="edit-tarifs" value="${escapeAttr(ev.tarifs)}" /></div>
+          <div><label>📍 Lieu</label><input id="edit-lieu" value="${escapeAttr(ev.lieu)}" /></div>
+          <div><label>⏰ Heure</label><select id="edit-heure">${buildTimeOptions(ev.heureDepart)}</select></div>
+          <div>
+            <label>🏷️ Type d'événement</label>
+            <select id="edit-type">
+              <option value="Brevet au programme" ${ev.typeEvenement === 'Brevet au programme' ? 'selected' : ''}>Brevet au programme</option>
+              <option value="Brevet hors programme" ${ev.typeEvenement === 'Brevet hors programme' ? 'selected' : ''}>Brevet hors programme</option>
+              <option value="Sortie Club" ${ev.typeEvenement === 'Sortie Club' ? 'selected' : ''}>Sortie Club</option>
+              <option value="Autre" ${ev.typeEvenement === 'Autre' ? 'selected' : ''}>Autre</option>
+            </select>
+          </div>
+          <div style="grid-column: 1 / -1;"><label>💬 Commentaires</label><input id="edit-comm" value="${escapeAttr(ev.commentaires)}" /></div>
+        </div>
+      `;
+      document.getElementById('action-dialog').showModal();
+    }
+
+    function openDeleteModal(id) {
+      const ev = currentEvents.find(item => String(item.id) === String(id));
+      if (!ev) return;
+
+      pendingAction = { type: 'delete', id: ev.id };
+      document.getElementById('dialog-title').textContent = `🗑️ Supprimer : ${ev.nom}`;
+      document.getElementById('dialog-password').value = '';
+      document.getElementById('dialog-fields').innerHTML = `
+        <p>Confirmez-vous la suppression de l'événement du <strong>${escapeHtml(ev.date)}</strong> à <strong>${escapeHtml(ev.lieu)}</strong> ?</p>
+      `;
+      document.getElementById('action-dialog').showModal();
+    }
+
+    document.getElementById('dialog-cancel').addEventListener('click', () => {
+      document.getElementById('action-dialog').close();
+      pendingAction = null;
+    });
+
+    document.getElementById('dialog-confirm').addEventListener('click', async () => {
+      if (!pendingAction) return;
+      const password = document.getElementById('dialog-password').value;
+
+      let body = { action: pendingAction.type, id: pendingAction.id, password };
+      if (pendingAction.type === 'update') {
+        body.event = {
+          id: pendingAction.id,
+          date: document.getElementById('edit-date').value.trim(),
+          nom: document.getElementById('edit-nom').value.trim(),
+          distanceCyclo: document.getElementById('edit-cyclo').value.trim(),
+          distanceVttGravel: document.getElementById('edit-vtt').value.trim(),
+          tarifs: document.getElementById('edit-tarifs').value.trim(),
+          lieu: document.getElementById('edit-lieu').value.trim(),
+          heureDepart: document.getElementById('edit-heure').value || '',
+          typeEvenement: document.getElementById('edit-type').value,
+          commentaires: document.getElementById('edit-comm').value.trim()
+        };
+      }
+
+      const res = await postAction(body);
+      if (res.ok) {
+        document.getElementById('action-dialog').close();
+        pendingAction = null;
+        await loadEvents();
+      } else {
+        alert(res.error || 'Action refusée');
+      }
+    });
+
+    async function postAction(payload) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, '&#39;');
+    }
+
+    loadEvents();
+  </script>
+</body>
+</html>
