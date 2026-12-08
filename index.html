@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="./logo.png" />
   <title>🚴 Agenda Vélo - Événements à venir</title>
   <style>
     :root {
@@ -37,6 +38,19 @@
       flex-wrap: wrap;
       gap: 12px;
       margin-bottom: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .site-logo {
+      height: 50px;
+      width: auto;
+      border-radius: 8px;
+      object-fit: contain;
     }
 
     h1 {
@@ -289,6 +303,10 @@
     }
 
     @media (max-width: 720px) {
+      .site-logo {
+        height: 40px;
+      }
+
       .scroll-container {
         max-height: 70vh;
         padding: 10px;
@@ -346,7 +364,10 @@
 </head>
 <body>
   <header>
-    <h1>🚴 Événements à venir</h1>
+    <div class="brand">
+      <img src="./logo.png" alt="Logo du club" class="site-logo" />
+      <h1>🚴 Événements à venir</h1>
+    </div>
     <button type="button" id="toggle-create-btn" class="btn-toggle">➕ Ajouter un événement</button>
   </header>
 
