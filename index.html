@@ -8,7 +8,7 @@
     :root {
       --bg: #f4f6f9;
       --white-soft: #faf9f6;
-      --orange-soft: #fff3e6;
+      --orange-soft: #ffe8cc;
       --card: #ffffff;
       --text: #1e293b;
       --muted: #64748b;
@@ -111,7 +111,6 @@
       color: #1e293b;
     }
 
-    /* Boutons Modifier / Supprimer plus discrets et compacts */
     .btn-subtle {
       background: transparent;
       color: #475569;
@@ -143,12 +142,10 @@
     .date-bold { font-weight: 700; color: #0f172a; }
     .nom-bold { font-weight: 700; color: #0f172a; }
 
-    /* Code couleur partagé Type d'événement + Commentaires */
     .evt-noir { color: #111827; font-weight: 400; }
     .evt-vert { color: #15803d; font-weight: 600; }
     .evt-orange-gras { color: #ea580c; font-weight: 700; }
 
-    /* Accolade / encadré latéral style mention mot de passe pour chaque événement */
     .event-bracket {
       border-left: 4px solid #f59e0b;
       background: rgba(255, 251, 235, 0.72);
@@ -220,7 +217,6 @@
       box-shadow: inset 0 -1px 0 var(--border);
     }
 
-    /* Alternance blanc cassé / orange discret */
     tbody tr.row-even {
       background-color: var(--white-soft);
     }
@@ -244,7 +240,6 @@
       box-shadow: 0 16px 40px rgba(15, 23, 42, 0.25);
     }
 
-    /* Overlay sablier "work in progress" */
     #wip-overlay {
       position: fixed;
       inset: 0;
@@ -377,7 +372,7 @@
         </div>
         <div>
           <label>💶 Tarifs</label>
-          <input type="text" name="tarifs" placeholder="3,00 €" />
+          <input type="text" name="tarifs" placeholder="3 €" />
         </div>
         <div>
           <label>📍 Lieu</label>
@@ -400,12 +395,15 @@
           <label>💬 Commentaires</label>
           <input
             type="text"
-            name="eventNotes"
+            id="create-comments"
+            name="remarque_libre_981"
             autocomplete="off"
             autocorrect="off"
             autocapitalize="sentences"
             spellcheck="true"
             data-lpignore="true"
+            data-1p-ignore="true"
+            data-bwignore="true"
             data-form-type="other"
           />
         </div>
@@ -419,8 +417,8 @@ Stéphane Dupont, année de naissance : 1966, n° de portable : 0601020304
         <input
           type="password"
           id="create-password"
-          name="memberPassword"
-          autocomplete="current-password"
+          name="code_acces_club"
+          autocomplete="one-time-code"
           placeholder="🔑 Votre mot de passe"
           style="max-width:260px;"
           required
@@ -466,7 +464,7 @@ Stéphane Dupont, année de naissance : 1966, n° de portable : 0601020304
 → MdP = SD19660304</div>
     <div style="margin-bottom:12px;">
       <label>🔑 Mot de passe</label>
-      <input type="password" id="dialog-password" name="dialogPassword" autocomplete="current-password" required />
+      <input type="password" id="dialog-password" name="code_acces_modal" autocomplete="one-time-code" required />
     </div>
     <div style="display:flex; justify-content:flex-end; gap:8px;">
       <button type="button" class="btn-secondary" id="dialog-cancel">Annuler</button>
@@ -474,7 +472,6 @@ Stéphane Dupont, année de naissance : 1966, n° de portable : 0601020304
     </div>
   </dialog>
 
-  <!-- Sablier Work in Progress -->
   <div id="wip-overlay" class="hidden" aria-live="polite" aria-busy="true">
     <div class="wip-box">
       <div class="hourglass">⏳</div>
@@ -484,7 +481,7 @@ Stéphane Dupont, année de naissance : 1966, n° de portable : 0601020304
   </div>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbxm9aukhzyMEFPxNL-mYUlrM-b7Odot4njwisYkTHPrVb6MlGXemFrwV3E_LKU9opcSPA/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxOFlXNlMIsnEVcPKcHrssbp-pf6jPFLzEfCpktHQKo7vdwxbTcB3Ng3BoaWRTYsCOVGA/exec';
     const ORIGIN_ADDRESS = 'Centre sportif, 62136 LESTREM';
 
     let currentEvents = [];
@@ -552,7 +549,6 @@ Stéphane Dupont, année de naissance : 1966, n° de portable : 0601020304
       return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}&travelmode=bicycling`;
     }
 
-    // "AAAA-MM-JJ" -> "JJ/MM/AAAA"
     function isoToFrDate(isoStr) {
       const clean = String(isoStr || '').trim();
       const parts = clean.split('-');
@@ -560,7 +556,6 @@ Stéphane Dupont, année de naissance : 1966, n° de portable : 0601020304
       return `${parts[2]}/${parts[1]}/${parts[0]}`;
     }
 
-    // "JJ/MM/AAAA" -> "AAAA-MM-JJ"
     function frToIsoDate(frStr) {
       const clean = String(frStr || '').trim();
       const parts = clean.split('/');
@@ -577,7 +572,6 @@ Stéphane Dupont, année de naissance : 1966, n° de portable : 0601020304
       return new Date(y, m, d, 0, 0, 0, 0);
     }
 
-    // Ex. "06/12/2026" -> "dimanche 6 décembre 2026"
     function formatLongFrenchDate(frDateStr) {
       const dt = parseFrDateToStartOfDay(frDateStr);
       if (!dt || isNaN(dt.getTime())) return String(frDateStr || '');
@@ -633,7 +627,6 @@ Stéphane Dupont, année de naissance : 1966, n° de portable : 0601020304
 
       currentEvents.forEach((ev, index) => {
         const tr = document.createElement('tr');
-        // Alternance blanc cassé / orange discret
         tr.className = index % 2 === 0 ? 'row-even' : 'row-odd';
 
         const colorClass = getEventColorClass(ev.typeEvenement);
@@ -681,7 +674,7 @@ Stéphane Dupont, année de naissance : 1966, n° de portable : 0601020304
         lieu: fd.get('lieu').trim(),
         heureDepart: fd.get('heureDepart') || '',
         typeEvenement: fd.get('typeEvenement'),
-        commentaires: (fd.get('eventNotes') || '').trim()
+        commentaires: document.getElementById('create-comments').value.trim()
       };
 
       setWip(true, 'Ajout de l\'événement en cours...');
@@ -729,12 +722,14 @@ Stéphane Dupont, année de naissance : 1966, n° de portable : 0601020304
             <label>💬 Commentaires</label>
             <input
               id="edit-comm"
-              name="editNotes"
+              name="remarque_modif_982"
               autocomplete="off"
               autocorrect="off"
               autocapitalize="sentences"
               spellcheck="true"
               data-lpignore="true"
+              data-1p-ignore="true"
+              data-bwignore="true"
               data-form-type="other"
               value="${escapeAttr(ev.commentaires)}"
             />
